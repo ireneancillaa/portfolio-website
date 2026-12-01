@@ -77,6 +77,9 @@ export const Footer = ({ onOpenConnect }) => {
               <li>
                 <Link to="/experience" className="footer-nav-link" onClick={scrollToTop}>Experience</Link>
               </li>
+              <li>
+                <Link to="/achievements" className="footer-nav-link" onClick={scrollToTop}>Achievements</Link>
+              </li>
             </ul>
           </nav>
 

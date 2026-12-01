@@ -46,6 +46,8 @@ export const NavBar = ({ onOpenConnect }) => {
       setActiveSection('projects')
     } else if (location.pathname === '/experience') {
       setActiveSection('experience')
+    } else if (location.pathname === '/achievements') {
+      setActiveSection('achievements')
     } else if (location.pathname === '/') {
       setActiveSection('home')
     }
@@ -131,6 +133,18 @@ export const NavBar = ({ onOpenConnect }) => {
               onClick={() => handleNavClick('experience', '/experience')}
             >
               Experience
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSection === 'achievements'}
+              className={`segmented-pill-btn ${activeSection === 'achievements' ? 'active' : ''}`}
+              onClick={() => {
+                setIsMobileMenuOpen(false)
+                navigate('/achievements')
+              }}
+            >
+              Achievements
             </button>
             <button
               type="button"
@@ -257,6 +271,16 @@ export const NavBar = ({ onOpenConnect }) => {
             onClick={() => handleNavClick('experience', '/experience')}
           >
             Experience
+          </button>
+          <button
+            type="button"
+            className={`drawer-nav-item ${activeSection === 'achievements' ? 'active' : ''}`}
+            onClick={() => {
+              setIsMobileMenuOpen(false)
+              navigate('/achievements')
+            }}
+          >
+            Achievements
           </button>
           <button
             type="button"
