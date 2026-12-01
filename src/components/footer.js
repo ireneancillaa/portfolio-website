@@ -133,7 +133,7 @@ export const Footer = ({ onOpenConnect }) => {
         {/* Bottom Copyright & Back to Top */}
         <div className="footer-bottom-bar">
           <div className="footer-copyright">
-            © {new Date().getFullYear()} Irene Ancilla Chow. Built with React.
+            Copyright © {new Date().getFullYear()} Irene Ancilla Chow. All rights reserved.
           </div>
           <button
             type="button"
