@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { FiChevronDown } from 'react-icons/fi'
 import { Links } from './links'
 import github from '../assets/img/github.svg'
 import linkedin from '../assets/img/linkedin.svg'
@@ -9,6 +10,8 @@ export const NavBar = ({ onOpenConnect }) => {
   const [activeSection, setActiveSection] = useState('home')
   const [scrolled, setScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isOtherOpen, setIsOtherOpen] = useState(false)
+  const otherMenuRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -51,10 +54,32 @@ export const NavBar = ({ onOpenConnect }) => {
     } else if (location.pathname === '/') {
       setActiveSection('home')
     }
+    setIsOtherOpen(false)
   }, [location])
+
+  useEffect(() => {
+    if (!isOtherOpen) return
+    const handleClickOutside = (e) => {
+      if (otherMenuRef.current && !otherMenuRef.current.contains(e.target)) {
+        setIsOtherOpen(false)
+      }
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOtherOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOtherOpen])
+
+  const isOtherActive = ['about', 'achievements', 'skills'].includes(activeSection)
 
   const handleNavClick = (sectionId, route) => {
     setIsMobileMenuOpen(false)
+    setIsOtherOpen(false)
     if (location.pathname === '/') {
       const el = document.getElementById(sectionId)
       if (el) {
@@ -107,18 +132,6 @@ export const NavBar = ({ onOpenConnect }) => {
             <button
               type="button"
               role="tab"
-              aria-selected={activeSection === 'about'}
-              className={`segmented-pill-btn ${activeSection === 'about' ? 'active' : ''}`}
-              onClick={() => {
-                setIsMobileMenuOpen(false)
-                navigate('/about')
-              }}
-            >
-              About
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={activeSection === 'projects'}
               className={`segmented-pill-btn ${activeSection === 'projects' ? 'active' : ''}`}
               onClick={() => handleNavClick('projects', '/projects')}
@@ -134,27 +147,58 @@ export const NavBar = ({ onOpenConnect }) => {
             >
               Experience
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSection === 'achievements'}
-              className={`segmented-pill-btn ${activeSection === 'achievements' ? 'active' : ''}`}
-              onClick={() => {
-                setIsMobileMenuOpen(false)
-                navigate('/achievements')
-              }}
-            >
-              Achievements
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSection === 'skills'}
-              className={`segmented-pill-btn ${activeSection === 'skills' ? 'active' : ''}`}
-              onClick={() => handleNavClick('skills', '/')}
-            >
-              Stack
-            </button>
+
+            <div className="nav-other-wrapper" ref={otherMenuRef}>
+              <button
+                type="button"
+                className={`segmented-pill-btn nav-other-trigger ${isOtherActive || isOtherOpen ? 'active' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={isOtherOpen}
+                onClick={() => setIsOtherOpen((prev) => !prev)}
+              >
+                <span>Other</span>
+                <FiChevronDown
+                  size={14}
+                  className={`nav-other-chevron ${isOtherOpen ? 'open' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isOtherOpen && (
+                <div className="nav-other-dropdown" role="menu" aria-label="More pages">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`nav-other-item ${activeSection === 'about' ? 'active' : ''}`}
+                    onClick={() => {
+                      setIsOtherOpen(false)
+                      navigate('/about')
+                    }}
+                  >
+                    About
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`nav-other-item ${activeSection === 'achievements' ? 'active' : ''}`}
+                    onClick={() => {
+                      setIsOtherOpen(false)
+                      navigate('/achievements')
+                    }}
+                  >
+                    Achievements
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`nav-other-item ${activeSection === 'skills' ? 'active' : ''}`}
+                    onClick={() => handleNavClick('skills', '/')}
+                  >
+                    Stack &amp; Skills
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Action Buttons */}

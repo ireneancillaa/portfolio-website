@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
-import './SkillCircle.css'
+import './skillCircle.css'
 
 export const SkillCircle = ({ percentage }) => {
   const [currentPercent, setCurrentPercent] = useState(0)

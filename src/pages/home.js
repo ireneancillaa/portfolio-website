@@ -1,6 +1,6 @@
 import React from 'react'
 import { Banner } from '../components/banner'
-import { AboutSection } from '../components/AboutSection'
+import { AboutSection } from '../components/aboutSection'
 import { Projects } from '../components/projects'
 import { Experience } from '../components/experience'
 import { Skills } from '../components/skills'

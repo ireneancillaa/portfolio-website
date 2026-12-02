@@ -1,6 +1,6 @@
 import React from 'react'
 import { Experience } from '../components/experience'
-import './ExperiencePage.css'
+import './experiencePage.css'
 
 export const ExperiencePage = () => {
   return (

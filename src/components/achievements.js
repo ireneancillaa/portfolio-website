@@ -1,19 +1,35 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Container } from 'react-bootstrap'
 import { FiAward, FiChevronLeft, FiChevronRight, FiMaximize2 } from 'react-icons/fi'
+import * as pdfjsLib from 'pdfjs-dist/build/pdf'
 import bsaCert from '../assets/e-certificate/BSA.jpeg'
 import sascCert from '../assets/e-certificate/sasc-mentor.jpeg'
-import fpCert from '../assets/e-certificate/FP.png'
-import flCert from '../assets/e-certificate/FL.png'
+import fpCertPdf from '../assets/e-certificate/FP.pdf'
+import flCertPdf from '../assets/e-certificate/FL.pdf'
+import osCertPdf from '../assets/e-certificate/OS.pdf'
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ''}/pdf.worker.min.js`
 
 const CERTIFICATES = [
+  {
+    id: 'saylor-os',
+    title: 'CS401: Operating Systems',
+    issuer: 'Saylor University',
+    date: 'December 1, 2026',
+    category: 'Coursework',
+    type: 'pdf',
+    src: osCertPdf,
+    pageCount: 2
+  },
   {
     id: 'sasc-mentor',
     title: 'SASC Mentoring Program (Even Period 2024/2025)',
     issuer: 'BINUS University (Student Advisory & Support Center)',
     date: 'February 4, 2026',
     category: 'Mentorship',
-    image: sascCert
+    type: 'image',
+    src: sascCert,
+    pageCount: 1
   },
   {
     id: 'freshmen-partner',
@@ -21,7 +37,9 @@ const CERTIFICATES = [
     issuer: 'BINUS University',
     date: 'November 5, 2025',
     category: 'Leadership',
-    image: fpCert
+    type: 'pdf',
+    src: fpCertPdf,
+    pageCount: 1
   },
   {
     id: 'bsa-scholarship',
@@ -29,7 +47,9 @@ const CERTIFICATES = [
     issuer: 'Student Support Office @ BINUS Square',
     date: 'Period of 2024 - 2025',
     category: 'Scholarship',
-    image: bsaCert
+    type: 'image',
+    src: bsaCert,
+    pageCount: 1
   },
   {
     id: 'freshmen-leader',
@@ -37,12 +57,89 @@ const CERTIFICATES = [
     issuer: 'BINUS University',
     date: 'January 14, 2025',
     category: 'Leadership',
-    image: flCert
+    type: 'pdf',
+    src: flCertPdf,
+    pageCount: 1
   }
 ]
 
+const PdfPageCanvas = ({ src, pageNumber = 1, scale = 1.6, className = '', ariaLabel }) => {
+  const canvasRef = useRef(null)
+  const [status, setStatus] = useState('loading')
+
+  useEffect(() => {
+    let cancelled = false
+    let renderTask = null
+    setStatus('loading')
+
+    async function renderPage() {
+      try {
+        const loadingTask = pdfjsLib.getDocument(src)
+        const pdf = await loadingTask.promise
+        if (cancelled) return
+
+        const page = await pdf.getPage(Math.min(pageNumber, pdf.numPages))
+        if (cancelled) return
+
+        const viewport = page.getViewport({ scale })
+        const canvas = canvasRef.current
+        if (!canvas) return
+
+        const ctx = canvas.getContext('2d')
+        canvas.width = viewport.width
+        canvas.height = viewport.height
+
+        renderTask = page.render({ canvasContext: ctx, viewport })
+        await renderTask.promise
+        if (!cancelled) setStatus('ready')
+      } catch (err) {
+        if (!cancelled && err?.name !== 'RenderingCancelledException') {
+          setStatus('error')
+        }
+      }
+    }
+
+    renderPage()
+    return () => {
+      cancelled = true
+      if (renderTask) {
+        try {
+          renderTask.cancel()
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [src, pageNumber, scale])
+
+  return (
+    <>
+      <canvas
+        ref={canvasRef}
+        className={className}
+        aria-label={ariaLabel}
+        style={{ opacity: status === 'ready' ? 1 : 0, transition: 'opacity 0.25s ease' }}
+      />
+      {status === 'error' && (
+        <div className="cert-pdf-error">Unable to render PDF preview.</div>
+      )}
+    </>
+  )
+}
+
 export const Achievements = () => {
   const [selectedIdx, setSelectedIdx] = useState(null)
+  const [pageIdx, setPageIdx] = useState(0)
+
+  const openCert = (idx) => {
+    setSelectedIdx(idx)
+    setPageIdx(0)
+  }
+
+  const stepCert = (delta) => {
+    setSelectedIdx((prev) => (prev + delta + CERTIFICATES.length) % CERTIFICATES.length)
+    setPageIdx(0)
+  }
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -50,9 +147,9 @@ export const Achievements = () => {
       if (e.key === 'Escape') {
         setSelectedIdx(null)
       } else if (e.key === 'ArrowRight') {
-        setSelectedIdx((prev) => (prev + 1) % CERTIFICATES.length)
+        stepCert(1)
       } else if (e.key === 'ArrowLeft') {
-        setSelectedIdx((prev) => (prev - 1 + CERTIFICATES.length) % CERTIFICATES.length)
+        stepCert(-1)
       }
     }
 
@@ -88,7 +185,7 @@ export const Achievements = () => {
               key={cert.id}
               type="button"
               className="achievement-card"
-              onClick={() => setSelectedIdx(idx)}
+              onClick={() => openCert(idx)}
               aria-label={`View ${cert.title} certificate`}
             >
               <div className="achievement-card-head">
@@ -104,15 +201,25 @@ export const Achievements = () => {
               </div>
 
               <div className="achievement-img-frame">
-                <img
-                  src={cert.image}
-                  alt={`${cert.title} certificate issued by ${cert.issuer}`}
-                  className="achievement-img"
-                  loading="lazy"
-                />
+                {cert.type === 'pdf' ? (
+                  <PdfPageCanvas
+                    src={cert.src}
+                    pageNumber={1}
+                    scale={1.4}
+                    className="achievement-img"
+                    ariaLabel={`${cert.title} certificate issued by ${cert.issuer}`}
+                  />
+                ) : (
+                  <img
+                    src={cert.src}
+                    alt={`${cert.title} certificate issued by ${cert.issuer}`}
+                    className="achievement-img"
+                    loading="lazy"
+                  />
+                )}
                 <span className="achievement-zoom-hint" aria-hidden="true">
                   <FiMaximize2 size={14} />
-                  <span>Inspect</span>
+                  <span>{cert.pageCount > 1 ? `Inspect (${cert.pageCount} Pages)` : 'Inspect'}</span>
                 </span>
               </div>
             </button>
@@ -151,12 +258,39 @@ export const Achievements = () => {
               </button>
             </div>
 
+            {activeCert.pageCount > 1 && (
+              <div className="cert-page-switcher" role="tablist" aria-label="Certificate pages">
+                {Array.from({ length: activeCert.pageCount }).map((_, pIdx) => (
+                  <button
+                    key={pIdx}
+                    type="button"
+                    role="tab"
+                    aria-selected={pageIdx === pIdx}
+                    className={`cert-page-btn ${pageIdx === pIdx ? 'active' : ''}`}
+                    onClick={() => setPageIdx(pIdx)}
+                  >
+                    Page {pIdx + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="cert-lightbox-body">
-              <img
-                src={activeCert.image}
-                alt={`${activeCert.title} certificate`}
-                className="cert-lightbox-img"
-              />
+              {activeCert.type === 'pdf' ? (
+                <PdfPageCanvas
+                  src={activeCert.src}
+                  pageNumber={pageIdx + 1}
+                  scale={2.0}
+                  className="cert-lightbox-img"
+                  ariaLabel={`${activeCert.title} certificate page ${pageIdx + 1}`}
+                />
+              ) : (
+                <img
+                  src={activeCert.src}
+                  alt={`${activeCert.title} certificate`}
+                  className="cert-lightbox-img"
+                />
+              )}
             </div>
 
             <div className="cert-lightbox-footer">
@@ -168,7 +302,7 @@ export const Achievements = () => {
                 <button
                   type="button"
                   className="cert-nav-btn"
-                  onClick={() => setSelectedIdx((prev) => (prev - 1 + CERTIFICATES.length) % CERTIFICATES.length)}
+                  onClick={() => stepCert(-1)}
                   aria-label="Previous certificate"
                 >
                   <FiChevronLeft size={16} aria-hidden="true" />
@@ -177,7 +311,7 @@ export const Achievements = () => {
                 <button
                   type="button"
                   className="cert-nav-btn"
-                  onClick={() => setSelectedIdx((prev) => (prev + 1) % CERTIFICATES.length)}
+                  onClick={() => stepCert(1)}
                   aria-label="Next certificate"
                 >
                   <span>Next</span>

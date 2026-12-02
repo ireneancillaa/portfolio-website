@@ -1,6 +1,6 @@
 import React from 'react'
 import { Projects } from '../components/projects'
-import './ProjectsPage.css'
+import './projectsPage.css'
 
 export const ProjectsPage = () => {
   return (

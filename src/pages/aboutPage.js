@@ -1,6 +1,6 @@
 import React from 'react'
-import { AboutSection } from '../components/AboutSection'
-import { GitHubStats } from '../components/GitHubStats'
+import { AboutSection } from '../components/aboutSection'
+import { GitHubStats } from '../components/githubStats'
 
 export const AboutPage = () => {
   return (
