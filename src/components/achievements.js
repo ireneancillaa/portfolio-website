@@ -7,10 +7,21 @@ import sascCert from '../assets/e-certificate/sasc-mentor.jpeg'
 import fpCertPdf from '../assets/e-certificate/FP.pdf'
 import flCertPdf from '../assets/e-certificate/FL.pdf'
 import osCertPdf from '../assets/e-certificate/OS.pdf'
+import aiCertPdf from '../assets/e-certificate/AI.pdf'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ''}/pdf.worker.min.js`
 
 const CERTIFICATES = [
+  {
+    id: 'saylor-ai',
+    title: 'CS205: Building with Artificial Intelligence',
+    issuer: 'Saylor University',
+    date: 'December 2, 2026',
+    category: 'Coursework',
+    type: 'pdf',
+    src: aiCertPdf,
+    pageCount: 2
+  },
   {
     id: 'saylor-os',
     title: 'CS401: Operating Systems',
